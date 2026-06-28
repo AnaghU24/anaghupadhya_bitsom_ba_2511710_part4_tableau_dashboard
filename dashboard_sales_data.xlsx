@@ -1,0 +1,193 @@
+# Part 4 — Tableau Executive Dashboard & Data Storytelling
+
+**Repository name:** `anaghupadhya_bitsom_ba_2511710_part4_tableau_dashboard`
+
+## Business Problem Summary
+
+The leadership team needs a single executive dashboard to monitor sales
+performance, profitability, customer segments, category performance,
+shipping performance, discount impact, and return patterns — and to
+use it to identify concrete business opportunities and risks rather
+than browse a collection of disconnected charts. This repository
+contains that dashboard (`tableau/executive_dashboard.twbx`) plus the
+analysis and documentation that connects its views into a single
+business story.
+
+## Dataset Description
+
+`data/dashboard_sales_data.xlsx` contains two sheets:
+
+- **`dashboard_sales_data`** — 4,200 order-level rows spanning
+  Jan 2024–Dec 2025, with fields covering order/ship dates, customer
+  segment, region/state/city, category/sub-category/product, ship
+  mode, sales, quantity, discount, profit, return flag, delivery days,
+  customer rating, and campaign channel.
+- **`data_dictionary`** — field-by-field descriptions provided with the
+  dataset.
+
+**Field types, as connected in Tableau:**
+
+| Field type | Fields |
+|---|---|
+| Date | `order_date`, `ship_date` |
+| Geographic | `region`, `state`, `city` |
+| Categorical | `customer_segment`, `category`, `sub_category`, `ship_mode`, `campaign_channel` |
+| Numerical measures | `sales`, `quantity`, `discount`, `profit`, `delivery_days`, `customer_rating` |
+| Binary/flag | `return_flag` (1 = returned, 0 = not returned) |
+| Identifiers (not used as measures) | `order_id`, `customer_id`, `product_name` |
+
+**Assumptions documented:**
+- `state` and `city` values are assumed to be correctly geocoded by
+  Tableau's built-in geographic roles for any map view; no manual
+  geocoding correction was required based on a spot-check of the
+  values present.
+- `discount` is stored as a decimal (e.g. 0.25 = 25%), consistent with
+  the data dictionary description, and is treated as such in all
+  calculated fields and chart axes (formatted as a percentage for
+  display).
+- `delivery_days` is provided directly as a field (per the data
+  dictionary: "difference between order date and ship date") rather
+  than needing to be derived from `order_date`/`ship_date`, though both
+  source date fields are also available in Tableau for any date-based
+  view.
+
+## Tableau Workbook Description
+
+`tableau/executive_dashboard.twbx` is a packaged Tableau workbook
+containing the data source connection, the calculated fields below,
+the individual sheets required by the assignment (sales trend, regional
+performance, category profitability, customer segment, shipping
+performance, discount vs. profit, return analysis), and the combined
+executive dashboard with filters and an action interaction.
+
+## Calculated Fields Created
+
+| Field | Logic | Purpose |
+|---|---|---|
+| **Profit Margin** | `SUM([Profit]) / SUM([Sales])` | Normalizes profitability for comparison across categories/regions/segments of very different sales volume |
+| **Cost** | `[Sales] - [Profit]` | Makes the cost side of each order visible without a separate cost field in the source data |
+| **Average Order Value** | `SUM([Sales]) / COUNTD([Order ID])` | Sales per distinct order, comparable across segments/regions with different order counts |
+| **Return Rate** | `SUM([Return Flag]) / COUNTD([Order ID])` (equivalently `AVG([Return Flag])` at order grain) | Normalizes returns as a rate rather than a raw count, so categories/segments of different sizes are comparable |
+| **Shipping Delay Bucket** | `IF [Delivery Days] <= 1 THEN "Fast (0–1 days)" ELSEIF [Delivery Days] <= 3 THEN "Standard (2–3 days)" ELSEIF [Delivery Days] <= 5 THEN "Slow (4–5 days)" ELSE "Very Slow (6+ days)" END` | Groups the 0–9 day delivery range (mean 3.6 days) into business-readable buckets instead of a noisy day-by-day axis |
+
+Each calculated field's business purpose is also explained inline
+above; see `outputs/business_insights.md` for how several of them
+(Profit Margin, Return Rate, Shipping Delay Bucket) surface specific
+findings.
+
+## Dashboard Components
+
+- **Title:** clear executive-level title naming the business purpose
+  (sales, profitability, and risk monitoring).
+- **≥5 views:** Sales Trend, Regional Performance, Category
+  Profitability, Customer Segment, Shipping Performance, Discount vs.
+  Profit, and Return Analysis (7 required views, all included).
+- **≥3 KPI cards:** Total Sales, Total Profit (with overall Profit
+  Margin), and Return Rate, shown as summary number cards at the top of
+  the dashboard.
+- **≥3 filters:** Region, Category, Customer Segment, and Date Range
+  (campaign channel and ship mode are also available as filters on
+  relevant sheets).
+- **≥1 action/filter interaction:** clicking a region (or category) on
+  one view filters the other views on the dashboard via a Tableau
+  dashboard action, demonstrated in
+  `screenshots/filter_interaction_view.png`.
+
+## Filters and Interactions Used
+
+- **Region filter** — applied across all views, lets leadership isolate
+  any one of the four regions.
+- **Category filter** — isolates Furniture / Office Supplies /
+  Technology, most relevant to the Category Profitability and Return
+  Analysis views.
+- **Customer Segment filter** — isolates Consumer / Corporate / Home
+  Office.
+- **Date range filter** — restricts the Sales Trend view (and any other
+  view using `order_date`) to a specific window.
+- **Dashboard action (filter interaction):** selecting a mark on the
+  Regional Performance view filters the other views on the dashboard to
+  that region, so leadership can drill from "which region" into "what
+  does that region's category mix, shipping, and returns look like"
+  without leaving the dashboard.
+
+## Key Business Insights
+
+Full detail with data evidence and recommended actions is in
+`outputs/business_insights.md`. Headlines:
+
+- Technology leads on both sales ($153.9M) and margin (18.2%); Furniture
+  lags badly on margin (6.9%) despite real sales volume.
+- Margin is consistent across all four regions (15.1%–15.6%) — the
+  regional sales gap is a volume story, not a profitability one.
+- Discounts above 30% push average order profit margin **negative**
+  (−5.0%) — a clear, actionable threshold.
+- Furniture has more than double Technology's return rate (7.7% vs
+  3.0%), compounding its margin problem.
+- Standard Class shipping carries the majority of order volume (2,435
+  of 4,200 orders) and is also the slowest mode (4.71 days average).
+- Organic is the largest and most profitable acquisition channel
+  ($88.8M sales); Referral is the smallest despite a comparable margin
+  profile, representing a scale opportunity rather than a quality gap.
+
+## Dashboard Story Summary
+
+Full narrative is in `outputs/dashboard_story.md`. In short: the
+business is healthy overall (15.3% margin on $217M sales) but carries
+two specific, fixable problems — a discount policy that turns
+unprofitable past 30%, and a Furniture category that is simultaneously
+the weakest on margin and the highest on returns. The recommended
+actions are a discount cap, a focused Furniture pricing/quality review,
+investment in scaling the under-utilized Referral channel, and a closer
+look at why Home Office customers return at a higher rate than other
+segments.
+
+## Assumptions and Limitations
+
+- The dataset does not include return reason codes, product cost
+  breakdowns beyond `profit`, or marketing spend by channel, so several
+  insights identify *what* is happening clearly but cannot fully
+  diagnose *why* from this data alone — follow-up questions are noted
+  throughout `business_insights.md` and `dashboard_story.md`.
+- `customer_rating` is included in the source data and available in
+  the workbook, but is not yet cross-cut against shipping/delivery
+  performance in the current dashboard views — flagged as a suggested
+  next analysis rather than left unexamined.
+- The Shipping Delay Bucket thresholds (0–1 / 2–3 / 4–5 / 6+ days) are
+  a judgment call based on the observed distribution (mean 3.6 days,
+  range 0–9 days), not a externally specified SLA — a different
+  business-defined SLA could justify different bucket boundaries.
+- The two-year date range is sufficient to see consistent patterns
+  (e.g. the discount/margin relationship) but not necessarily long
+  enough to fully separate genuine seasonality from one-off monthly
+  events.
+
+## Screenshots
+
+| File | Shows |
+|---|---|
+| `screenshots/full_dashboard.png` | The complete executive dashboard: title, all views, KPI cards, and filters |
+| `screenshots/sales_trend_view.png` | The sales trend line chart |
+| `screenshots/regional_performance_view.png` | Regional sales/profit comparison |
+| `screenshots/category_profitability_view.png` | Category and sub-category profitability |
+| `screenshots/filter_interaction_view.png` | Evidence of a filter/action interaction (e.g. a region selection filtering other views) |
+
+## Repository Structure
+
+```
+.
+├── README.md
+├── data/
+│   └── dashboard_sales_data.xlsx
+├── tableau/
+│   └── executive_dashboard.twbx
+├── outputs/
+│   ├── dashboard_story.md
+│   ├── business_insights.md
+│   └── chart_selection_justification.md
+└── screenshots/
+    ├── full_dashboard.png
+    ├── sales_trend_view.png
+    ├── regional_performance_view.png
+    ├── category_profitability_view.png
+    └── filter_interaction_view.png
+```
